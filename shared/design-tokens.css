@@ -1,0 +1,101 @@
+/* 老袍AI视频剪辑Skill v0.2 — 自媒体电影级全局美学底座（16:9 横屏 1920x1080） */
+
+:root,
+[data-theme="tech-prism"] {
+  /* ========= 1. 默认首选：科技棱镜 · 冰火液态水晶（影视飓风 × Apple Keynote） ========= */
+  --lp-bg-void: #02050f;
+  --lp-bg-stage-top: #07142c;
+  --lp-bg-floor: #030816;
+
+  /* 体积光束（冷主光 + 高潮点火暖顶光） */
+  --lp-ray-cool: rgba(34, 184, 255, 0.24);
+  --lp-ray-warm: rgba(255, 132, 42, 0.30);
+
+  /* 非主角：高透冰川电光蓝（手机暗屏也清晰锐利，绝不发灰隐身） */
+  --lp-cool-top: #aef4ff;
+  --lp-cool-mid: #22b8ff;
+  --lp-cool-deep: #1d5be0;
+  --lp-cool-glow: rgba(0, 194, 255, 0.58);
+
+  /* 唯一主角：炽热火焰金橙（3D 倒角水晶 + 熔岩高光） */
+  --lp-hero-top: #fff5d8;
+  --lp-hero-mid: #ffad33;
+  --lp-hero-deep: #ff551c;
+  --lp-hero-glow: rgba(255, 107, 43, 0.80);
+
+  /* 极简片名文字层级（只留 2 级对比，去 PPT 化） */
+  --lp-text-kicker: #7dd3fc;
+  --lp-text-primary: #f8fafc;
+  --lp-text-data: #e0f2fe;
+  --lp-text-year: #bae6fd;
+  --lp-text-hero-year: #ffc16b;
+
+  /* 16:9 横屏安全区 */
+  --lp-safe-x: 92px;
+  --lp-safe-y: 72px;
+
+  /* 字体栈 */
+  --lp-font-sans: "PingFang SC", "Hiragino Sans GB", "Inter", system-ui, sans-serif;
+  --lp-font-mono: "SF Mono", "JetBrains Mono", "Inter", monospace;
+}
+
+[data-theme="wallstreet-emerald"] {
+  /* ========= 2. 备选主题：华尔街冷银 × 暴涨翡翠绿（适合股价、营收、资金净流入） ========= */
+  --lp-bg-void: #030908;
+  --lp-bg-stage-top: #071f1a;
+  --lp-bg-floor: #030d0b;
+
+  --lp-ray-cool: rgba(148, 163, 184, 0.18);
+  --lp-ray-warm: rgba(16, 185, 129, 0.32);
+
+  --lp-cool-top: #e2e8f0;
+  --lp-cool-mid: #64748b;
+  --lp-cool-deep: #334155;
+  --lp-cool-glow: rgba(148, 163, 184, 0.40);
+
+  --lp-hero-top: #ecfccb;
+  --lp-hero-mid: #34d399;
+  --lp-hero-deep: #059669;
+  --lp-hero-glow: rgba(16, 185, 129, 0.78);
+
+  --lp-text-kicker: #6ee7b7;
+  --lp-text-primary: #f8fafc;
+  --lp-text-data: #e2e8f0;
+  --lp-text-year: #94a3b8;
+  --lp-text-hero-year: #6ee7b7;
+}
+
+[data-theme="warm-paper"] {
+  /* ========= 3. 社论杂志主题（仅在用户明确要求白底/纪录片纸质质感时启用） ========= */
+  --lp-bg-void: #f4f1ea;
+  --lp-bg-stage-top: #ebe6dc;
+  --lp-bg-floor: #e5dfd3;
+
+  --lp-cool-top: #9c9b94;
+  --lp-cool-mid: #787771;
+  --lp-cool-deep: #52524e;
+
+  --lp-hero-top: #f26c4f;
+  --lp-hero-mid: #d94e34;
+  --lp-hero-deep: #a6321d;
+
+  --lp-text-kicker: #d94e34;
+  --lp-text-primary: #141413;
+  --lp-text-data: #1c1917;
+  --lp-text-year: #57534e;
+  --lp-text-hero-year: #d94e34;
+}
+
+.lp-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 关键防踩坑：渐变大数字严禁叠加 text-shadow（Chromium 会把阴影染黑渐变文字），必须用 filter: drop-shadow */
+.lp-hero-gradient-text {
+  text-shadow: none;
+  background: linear-gradient(180deg, #ffffff 0%, #ffe299 42%, #ff6b2b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 36px rgba(255, 107, 43, 0.78)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.94));
+}

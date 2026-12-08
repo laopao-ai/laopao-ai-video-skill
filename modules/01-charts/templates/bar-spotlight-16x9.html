@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>EP01 After — 老袍AI视频剪辑Skill v0.1 电影级动态图表</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "PingFang SC";
+        src: local("PingFang SC"), local("PingFangSC-Regular");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "PingFang SC";
+        src: local("PingFang SC Semibold"), local("PingFangSC-Semibold"), local("PingFang SC Medium");
+        font-weight: 600 900;
+      }
+
+      :root {
+        --bg-deep: #06090f;
+        --bg-surface: #0d1424;
+        --grid-line: rgba(148, 163, 184, 0.09);
+        --axis-line: rgba(148, 163, 184, 0.32);
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent-cyan: #38bdf8;
+        --accent-gold-light: #fef08a;
+        --accent-gold: #f59e0b;
+        --accent-gold-deep: #b45309;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg-deep);
+        color: var(--text-primary);
+        font-family: "PingFang SC", "Inter", sans-serif;
+      }
+
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(circle at 78% 22%, #131f38 0%, #090e19 48%, #05070c 100%);
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+
+      /* 背景纹理与氛围光 */
+      .bg-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+
+      .bg-glow-gold {
+        position: absolute;
+        width: 780px;
+        height: 780px;
+        right: -80px;
+        top: -120px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.16) 0%, rgba(245, 158, 11, 0.0) 68%);
+      }
+
+      .bg-glow-cyan {
+        position: absolute;
+        width: 680px;
+        height: 680px;
+        left: -140px;
+        bottom: -220px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(56, 189, 248, 0.0) 68%);
+      }
+
+      /* 主舞台容器（用于克制镜头推进） */
+      #camera-stage {
+        position: absolute;
+        inset: 0;
+        padding: 74px 112px 66px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transform-origin: 72% 52%;
+      }
+
+      /* 顶部：标题 + 核心大数字 */
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 48px;
+      }
+
+      .title-block {
+        max-width: 1120px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: "JetBrains Mono", "Inter", monospace;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 2.2px;
+        color: var(--accent-gold);
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+
+      .eyebrow-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-gold);
+        box-shadow: 0 0 14px rgba(245, 158, 11, 0.9);
+      }
+
+      .headline {
+        margin: 0 0 12px;
+        font-size: 54px;
+        line-height: 1.16;
+        font-weight: 800;
+        letter-spacing: -0.6px;
+        color: #f8fafc;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 400;
+        color: var(--text-secondary);
+        letter-spacing: 0.3px;
+      }
+
+      .kpi-box {
+        text-align: right;
+        min-width: 390px;
+        padding: 18px 28px 20px;
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      .kpi-label {
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+      }
+
+      .kpi-number {
+        font-family: "JetBrains Mono", "Inter", monospace;
+        font-size: 74px;
+        line-height: 1.05;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        color: #fbbf24;
+        text-shadow: 0 0 32px rgba(245, 158, 11, 0.32);
+      }
+
+      .kpi-badge {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, 0.16);
+        border: 1px solid rgba(251, 191, 36, 0.48);
+        font-family: "JetBrains Mono", "PingFang SC", monospace;
+        font-size: 16px;
+        font-weight: 700;
+        color: #fde68a;
+      }
+
+      /* 中部图表区 */
+      .plot-wrapper {
+        position: relative;
+        height: 560px;
+        margin-top: 22px;
+        margin-left: 88px;
+        margin-right: 18px;
+      }
+
+      /* 水平辅助网格 */
+      .h-grid {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--grid-line);
+        transform-origin: left center;
+      }
+
+      .h-grid-base {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: var(--axis-line);
+        transform-origin: left center;
+      }
+
+      .y-label {
+        position: absolute;
+        left: -86px;
+        width: 70px;
+        text-align: right;
+        font-family: "JetBrains Mono", "Inter", monospace;
+        font-size: 17px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        margin-top: -11px;
+      }
+
+      /* 200B 分水岭参考线 */
+      .ref-line-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 40%;
+        height: 2px;
+        z-index: 4;
+      }
+
+      .ref-line {
+        width: 100%;
+        height: 2px;
+        background-image: repeating-linear-gradient(
+          90deg,
+          rgba(56, 189, 248, 0.72) 0,
+          rgba(56, 189, 248, 0.72) 10px,
+          transparent 10px,
+          transparent 18px
+        );
+        transform-origin: left center;
+      }
+
+      .ref-tag {
+        position: absolute;
+        left: 14px;
+        top: -36px;
+        padding: 4px 12px;
+        border-radius: 6px;
+        background: rgba(14, 116, 144, 0.32);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        font-size: 16px;
+        font-weight: 600;
+        color: #7dd3fc;
+      }
+
+      /* 柱体组 */
+      .bars-stage {
+        position: absolute;
+        inset: 0 38px 0 56px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        z-index: 5;
+      }
+
+      .bar-group {
+        position: relative;
+        width: 196px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        isolation: isolate;
+      }
+
+      .bar-value {
+        position: relative;
+        z-index: 2;
+        font-family: "JetBrains Mono", "Inter", monospace;
+        font-size: 26px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #cbd5e1;
+        margin-bottom: 14px;
+        letter-spacing: -0.4px;
+      }
+
+      .bar-group.is-hero .bar-value {
+        font-size: 36px;
+        font-weight: 800;
+        color: #fef08a;
+        text-shadow: 0 0 24px rgba(245, 158, 11, 0.55);
+        margin-bottom: 16px;
+      }
+
+      .bar-pillar {
+        position: relative;
+        z-index: 2;
+        width: 132px;
+        border-radius: 12px 12px 2px 2px;
+        background: linear-gradient(
+          180deg,
+          rgba(100, 116, 139, 0.85) 0%,
+          rgba(51, 65, 85, 0.48) 60%,
+          rgba(30, 41, 59, 0.22) 100%
+        );
+        border-top: 2px solid rgba(203, 213, 225, 0.42);
+        border-left: 1px solid rgba(148, 163, 184, 0.18);
+        border-right: 1px solid rgba(148, 163, 184, 0.18);
+        transform-origin: bottom center;
+        overflow: hidden;
+      }
+
+      .bar-group.is-hero .bar-pillar {
+        width: 146px;
+        background: linear-gradient(
+          180deg,
+          #fde047 0%,
+          #f59e0b 38%,
+          rgba(217, 119, 6, 0.46) 86%,
+          rgba(180, 83, 9, 0.18) 100%
+        );
+        border-top: 3px solid #fefce8;
+        border-left: 1px solid rgba(254, 240, 138, 0.55);
+        border-right: 1px solid rgba(254, 240, 138, 0.55);
+        box-shadow:
+          0 0 46px rgba(245, 158, 11, 0.34),
+          inset 0 1px 16px rgba(255, 255, 255, 0.28);
+      }
+
+      /* 冠军柱背后的聚光光晕 */
+      .hero-halo {
+        position: absolute;
+        bottom: 0;
+        width: 240px;
+        height: 92%;
+        background: radial-gradient(ellipse at 50% 45%, rgba(245, 158, 11, 0.32) 0%, rgba(245, 158, 11, 0) 70%);
+        z-index: 0;
+      }
+
+      /* 冠军柱表面的克制扫光 */
+      .hero-sheen {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          115deg,
+          transparent 30%,
+          rgba(255, 255, 255, 0.42) 50%,
+          transparent 70%
+        );
+      }
+
+      /* X 轴年份与阶段微注 */
+      .x-meta {
+        position: absolute;
+        bottom: -74px;
+        width: 196px;
+        text-align: center;
+      }
+
+      .x-year {
+        font-family: "JetBrains Mono", "Inter", monospace;
+        font-size: 24px;
+        font-weight: 700;
+        color: #e2e8f0;
+        margin-bottom: 4px;
+      }
+
+      .bar-group.is-hero .x-year {
+        color: #fbbf24;
+        font-size: 26px;
+      }
+
+      .x-note {
+        font-size: 16px;
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      .bar-group.is-hero .x-note {
+        color: #fde68a;
+        font-weight: 600;
+      }
+
+      /* 高潮聚焦结论卡片（放在 2023-2024 上方的宽敞留白区，零遮挡） */
+      .callout-card {
+        position: absolute;
+        left: 590px;
+        top: 26px;
+        width: 470px;
+        padding: 20px 26px;
+        border-radius: 16px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(251, 191, 36, 0.55);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        z-index: 12;
+      }
+
+      .callout-tag {
+        font-family: "JetBrains Mono", "Inter", monospace;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        color: #fbbf24;
+        margin-bottom: 6px;
+      }
+
+      .callout-main {
+        font-size: 28px;
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 4px;
+      }
+
+      .callout-desc {
+        font-size: 17px;
+        color: #cbd5e1;
+      }
+
+      .callout-connector {
+        position: absolute;
+        left: 1060px;
+        top: 66px;
+        width: 288px;
+        height: 44px;
+        z-index: 11;
+      }
+
+      /* 底部来源与角标 */
+      .footer-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 56px;
+        font-size: 16px;
+        color: var(--text-muted);
+      }
+
+      .footer-brand {
+        font-family: "JetBrains Mono", "Inter", monospace;
+        font-size: 15px;
+        letter-spacing: 1.6px;
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="after-chart"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="8"
+    >
+      <section id="scene-after" class="clip" data-start="0" data-duration="8">
+        <div class="bg-grid"></div>
+        <div id="glow-gold" class="bg-glow-gold"></div>
+        <div id="glow-cyan" class="bg-glow-cyan"></div>
+
+        <div id="camera-stage">
+          <!-- Header -->
+          <div class="header-row">
+            <div class="title-block">
+              <div id="eyebrow" class="eyebrow">
+                <span class="eyebrow-dot"></span>
+                <span>AI INFRASTRUCTURE CAPEX · 2021–2026E</span>
+              </div>
+              <h1 id="headline" class="headline">全球四大科技巨头年度 AI 资本开支飙升</h1>
+              <p id="subtitle" class="subtitle">Microsoft · Alphabet · Meta · Amazon 合并基础设施投入（单位：十亿美元）</p>
+            </div>
+
+            <div id="kpi-box" class="kpi-box">
+              <div class="kpi-label">2026E 年度资本开支峰值</div>
+              <div id="kpi-number" class="kpi-number">$0B</div>
+              <div id="kpi-badge" class="kpi-badge">+243% · 5年暴涨 3.4 倍</div>
+            </div>
+          </div>
+
+          <!-- Plot -->
+          <div class="plot-wrapper">
+            <div class="h-grid" style="bottom: 20%"><span class="y-label">$100B</span></div>
+            <div class="h-grid" style="bottom: 40%"><span class="y-label">$200B</span></div>
+            <div class="h-grid" style="bottom: 60%"><span class="y-label">$300B</span></div>
+            <div class="h-grid" style="bottom: 80%"><span class="y-label">$400B</span></div>
+            <div class="h-grid" style="bottom: 100%"><span class="y-label">$500B</span></div>
+            <div id="h-grid-base" class="h-grid-base"><span class="y-label" style="bottom: -10px">$0</span></div>
+
+            <!-- 200B Reference Line -->
+            <div class="ref-line-wrap">
+              <div id="ref-line" class="ref-line"></div>
+              <div id="ref-tag" class="ref-tag">$200B 行业分水岭</div>
+            </div>
+
+            <!-- Callout Card + SVG Connector -->
+            <div id="callout-card" class="callout-card">
+              <div class="callout-tag">KEY BREAKOUT · 算力军备拐点</div>
+              <div class="callout-main">5 年暴涨 3.4 倍 · 冲破 $400B</div>
+              <div class="callout-desc">2024 年起连续三年阶梯式跳升，正式进入超级周期</div>
+            </div>
+            <svg class="callout-connector" viewBox="0 0 288 44" fill="none">
+              <path
+                id="callout-path"
+                d="M 0 18 L 236 18 L 278 34"
+                stroke="#fbbf24"
+                stroke-width="2.5"
+                stroke-dasharray="300"
+                stroke-dashoffset="300"
+              />
+              <circle id="callout-dot" cx="278" cy="34" r="6" fill="#fef08a" />
+            </svg>
+
+            <!-- 6 Bars (Exact proportion out of 500B) -->
+            <div class="bars-stage">
+              <div class="bar-group is-neutral" data-idx="0">
+                <div id="val-0" class="bar-value">$0B</div>
+                <div id="bar-0" class="bar-pillar" style="height: 24.8%"></div>
+                <div class="x-meta">
+                  <div class="x-year">2021</div>
+                  <div class="x-note">云基建稳步期</div>
+                </div>
+              </div>
+
+              <div class="bar-group is-neutral" data-idx="1">
+                <div id="val-1" class="bar-value">$0B</div>
+                <div id="bar-1" class="bar-pillar" style="height: 29.8%"></div>
+                <div class="x-meta">
+                  <div class="x-year">2022</div>
+                  <div class="x-note">ChatGPT 前夜</div>
+                </div>
+              </div>
+
+              <div class="bar-group is-neutral" data-idx="2">
+                <div id="val-2" class="bar-value">$0B</div>
+                <div id="bar-2" class="bar-pillar" style="height: 30.4%"></div>
+                <div class="x-meta">
+                  <div class="x-year">2023</div>
+                  <div class="x-note">大模型军备起步</div>
+                </div>
+              </div>
+
+              <div class="bar-group is-neutral" data-idx="3">
+                <div id="val-3" class="bar-value">$0B</div>
+                <div id="bar-3" class="bar-pillar" style="height: 47.6%"></div>
+                <div class="x-meta">
+                  <div class="x-year">2024</div>
+                  <div class="x-note">算力集群扩张</div>
+                </div>
+              </div>
+
+              <div class="bar-group is-neutral" data-idx="4">
+                <div id="val-4" class="bar-value">$0B</div>
+                <div id="bar-4" class="bar-pillar" style="height: 68.0%"></div>
+                <div class="x-meta">
+                  <div class="x-year">2025</div>
+                  <div class="x-note">万卡集群落地</div>
+                </div>
+              </div>
+
+              <div class="bar-group is-hero" data-idx="5">
+                <div id="hero-halo" class="hero-halo"></div>
+                <div id="val-5" class="bar-value">$0B</div>
+                <div id="bar-5" class="bar-pillar" style="height: 85.0%">
+                  <div id="hero-sheen" class="hero-sheen" data-layout-allow-overflow></div>
+                </div>
+                <div class="x-meta">
+                  <div class="x-year">2026E</div>
+                  <div class="x-note">AI 算力超级周期</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div id="footer-row" class="footer-row">
+            <div>数据来源：公开财报与行业一致预期整理（演示数据集）</div>
+            <div class="footer-brand">老袍AI视频剪辑SKILL · v0.1 · 01-CHARTS</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const values = [124, 149, 152, 238, 340, 425];
+      const tl = gsap.timeline({ paused: true });
+
+      /* Beat 1: Stage & Header (0.0s - 1.0s) */
+      tl.fromTo("#glow-gold", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power2.out" }, 0);
+      tl.fromTo("#glow-cyan", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power2.out" }, 0);
+      tl.fromTo("#eyebrow", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.08);
+      tl.fromTo("#headline", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.65, ease: "expo.out" }, 0.16);
+      tl.fromTo("#subtitle", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.28);
+      tl.fromTo("#kpi-box", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.65, ease: "expo.out" }, 0.22);
+      tl.fromTo(".h-grid, #h-grid-base", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.7, stagger: 0.06, ease: "power3.out" }, 0.3);
+      tl.fromTo("#footer-row", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0.5);
+
+      /* Beat 1.5: $200B Threshold Reference Line (0.85s - 1.45s) */
+      tl.fromTo("#ref-line", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.65, ease: "power3.out" }, 0.85);
+      tl.fromTo("#ref-tag", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 1.05);
+
+      /* Beat 2: Staggered Bars + Tabular Count-up (1.15s - 3.95s) */
+      const kpiEl = document.getElementById("kpi-number");
+      const kpiState = { num: 0 };
+      tl.to(
+        kpiState,
+        {
+          num: 425,
+          duration: 2.55,
+          ease: "power2.out",
+          onUpdate: () => {
+            kpiEl.textContent = "$" + Math.round(kpiState.num) + "B";
+          },
+        },
+        1.25
+      );
+
+      values.forEach((targetVal, idx) => {
+        const startAt = 1.2 + idx * 0.28;
+        const barDur = idx === 5 ? 1.15 : 0.9;
+        const valEl = document.getElementById("val-" + idx);
+        const state = { num: 0 };
+
+        tl.fromTo(
+          "#bar-" + idx,
+          { scaleY: 0, opacity: 0.35 },
+          { scaleY: 1, opacity: 1, duration: barDur, ease: "expo.out" },
+          startAt
+        );
+        tl.fromTo(
+          "#val-" + idx,
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+          startAt + 0.1
+        );
+        tl.to(
+          state,
+          {
+            num: targetVal,
+            duration: barDur,
+            ease: "expo.out",
+            onUpdate: () => {
+              valEl.textContent = "$" + Math.round(state.num) + "B";
+            },
+          },
+          startAt
+        );
+      });
+
+      /* Hide early states before Beat 3 */
+      tl.set("#kpi-badge", { opacity: 0, y: 10 }, 0);
+      tl.set("#hero-halo", { opacity: 0, scale: 0.85 }, 0);
+      tl.set("#callout-card", { opacity: 0, y: 18 }, 0);
+      tl.set("#callout-dot", { opacity: 0, scale: 0 }, 0);
+      tl.set("#hero-sheen", { x: -240, opacity: 0 }, 0);
+
+      /* Beat 3: Cinema Push-in + Spotlight Dim + Callout Reveal (4.05s - 5.45s) */
+      tl.fromTo(
+        "#camera-stage",
+        { scale: 1, x: 0, y: 0 },
+        { scale: 1.03, x: -16, y: -4, duration: 1.4, ease: "power2.inOut" },
+        4.05
+      );
+      tl.fromTo(
+        ".bar-group.is-neutral .bar-pillar",
+        { opacity: 1 },
+        { opacity: 0.34, duration: 0.85, ease: "power2.inOut" },
+        4.1
+      );
+      tl.fromTo(
+        ".bar-group.is-neutral .bar-value, .bar-group.is-neutral .x-year, .bar-group.is-neutral .x-note",
+        { opacity: 1 },
+        { opacity: 0.62, duration: 0.85, ease: "power2.inOut" },
+        4.1
+      );
+      tl.fromTo(
+        "#hero-halo",
+        { opacity: 0, scale: 0.85 },
+        { opacity: 1, scale: 1, duration: 0.9, ease: "power2.out" },
+        4.15
+      );
+      tl.fromTo(
+        "#kpi-badge",
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" },
+        4.25
+      );
+      tl.fromTo(
+        "#callout-card",
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.65, ease: "expo.out" },
+        4.45
+      );
+      tl.fromTo(
+        "#callout-path",
+        { strokeDashoffset: 300 },
+        { strokeDashoffset: 0, duration: 0.65, ease: "power3.out" },
+        4.65
+      );
+      tl.fromTo(
+        "#callout-dot",
+        { opacity: 0, scale: 0 },
+        { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" },
+        5.15
+      );
+
+      /* Beat 4: Subtle Specular Sheen Hold (5.6s - 7.1s) */
+      tl.fromTo(
+        "#hero-sheen",
+        { x: -220, opacity: 0.85 },
+        { x: 240, opacity: 0, duration: 1.35, ease: "power2.inOut" },
+        5.65
+      );
+
+      window.__timelines["after-chart"] = tl;
+    </script>
+  </body>
+</html>

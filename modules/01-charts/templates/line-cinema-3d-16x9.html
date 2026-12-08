@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Cinema Line v1 — 3D 极光能量飞行折线图 Demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "PingFang SC";
+        src: local("PingFang SC"), local("PingFangSC-Regular");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "PingFang SC";
+        src: local("PingFang SC Semibold"), local("PingFangSC-Semibold"), local("PingFang SC Medium");
+        font-weight: 600 900;
+      }
+      @font-face {
+        font-family: "SF Mono";
+        src: local("SFMono-Bold"), local("SF Mono Bold"), local("Menlo-Bold"), local("Menlo");
+        font-weight: 700 800;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #02050f;
+        color: #ffffff;
+        font-family: "PingFang SC", sans-serif;
+        overflow: hidden;
+      }
+
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 56% 58% at 78% 40%, rgba(255, 108, 36, 0.22) 0%, rgba(255, 72, 20, 0.05) 48%, rgba(2, 5, 15, 0) 76%),
+          radial-gradient(ellipse 64% 60% at 24% 64%, rgba(0, 184, 255, 0.20) 0%, rgba(37, 99, 235, 0.05) 52%, rgba(2, 5, 15, 0) 78%),
+          radial-gradient(ellipse 100% 90% at 50% 45%, #0a142d 0%, #050917 58%, #02040a 100%);
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+
+      #three-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 2;
+      }
+
+      #ray-cool {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background: conic-gradient(
+          from 150deg at 22% -12%,
+          rgba(0, 212, 255, 0) 0deg,
+          rgba(0, 204, 255, 0.11) 18deg,
+          rgba(0, 212, 255, 0) 38deg
+        );
+      }
+
+      #ray-warm {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        opacity: 0;
+        background: conic-gradient(
+          from 194deg at 80% -12%,
+          rgba(255, 168, 76, 0) 0deg,
+          rgba(255, 138, 48, 0.22) 16deg,
+          rgba(255, 168, 76, 0) 34deg
+        );
+      }
+
+      .cinema-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background: radial-gradient(ellipse 88% 82% at 50% 50%, rgba(0, 0, 0, 0) 56%, rgba(2, 4, 12, 0.72) 100%);
+      }
+
+      .film-grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.028;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      /* 唯一极简电影片名式主视觉（5.45s 浮现，零边框零冗余！） */
+      #cinema-title {
+        position: absolute;
+        left: 104px;
+        top: 94px;
+        z-index: 6;
+        opacity: 0;
+      }
+
+      .title-kicker {
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 3px;
+        color: #93c5fd;
+        margin-bottom: 10px;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      }
+
+      .title-main {
+        margin: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 18px;
+      }
+
+      .title-zh {
+        font-size: 66px;
+        font-weight: 900;
+        line-height: 1.04;
+        letter-spacing: -1px;
+        background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 68%, #94a3b8 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.78));
+      }
+
+      .title-num {
+        font-family: "SF Mono", sans-serif;
+        font-size: 102px;
+        font-weight: 800;
+        line-height: 0.92;
+        letter-spacing: -4.5px;
+        background: linear-gradient(180deg, #fff6dc 0%, #ffc25c 38%, #ff5a1f 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 0 38px rgba(255, 96, 32, 0.62)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.84));
+      }
+
+      #hud-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+      }
+
+      .proj-val {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 200px;
+        margin-left: -100px;
+        margin-top: -54px;
+        text-align: center;
+        font-family: "SF Mono", sans-serif;
+        font-size: 29px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.6px;
+        color: #e0f2fe;
+        text-shadow: 0 0 22px rgba(0, 194, 255, 0.58), 0 4px 12px rgba(0, 0, 0, 0.94);
+        white-space: nowrap;
+        opacity: 0;
+      }
+
+      .proj-val.is-warm {
+        color: #ffe2b0;
+        text-shadow: 0 0 22px rgba(255, 128, 42, 0.58), 0 4px 12px rgba(0, 0, 0, 0.94);
+      }
+
+      .proj-val.is-hero {
+        width: 300px;
+        margin-left: -150px;
+        margin-top: -86px;
+        font-size: 66px;
+        letter-spacing: -2px;
+        text-shadow: none;
+        background: linear-gradient(180deg, #ffffff 0%, #ffe299 42%, #ff6b2b 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 0 40px rgba(255, 107, 43, 0.8)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.94));
+      }
+
+      .proj-year {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 150px;
+        margin-left: -75px;
+        margin-top: 14px;
+        text-align: center;
+        font-family: "SF Mono", sans-serif;
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: 0.8px;
+        color: #bae6fd;
+        text-shadow: 0 3px 12px rgba(0, 0, 0, 0.95);
+        white-space: nowrap;
+        opacity: 0;
+      }
+
+      .proj-year.is-warm {
+        color: #fed7aa;
+      }
+
+      .proj-year.is-hero {
+        font-size: 28px;
+        color: #ffc16b;
+        text-shadow: 0 0 22px rgba(255, 107, 43, 0.7), 0 3px 12px rgba(0, 0, 0, 0.95);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="cinema-line-v1"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="8.5"
+      data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;lowshelf&quot;,&quot;id&quot;:&quot;m1&quot;,&quot;label&quot;:&quot;Gentle Theater Sub&quot;,&quot;params&quot;:{&quot;frequency&quot;:75,&quot;gain&quot;:1.5}},{&quot;type&quot;:&quot;peaking&quot;,&quot;id&quot;:&quot;m2&quot;,&quot;label&quot;:&quot;Vocal Pocket Carve&quot;,&quot;params&quot;:{&quot;frequency&quot;:1400,&quot;gain&quot;:-5.5,&quot;q&quot;:0.75}},{&quot;type&quot;:&quot;peaking&quot;,&quot;id&quot;:&quot;m3&quot;,&quot;label&quot;:&quot;Reduce Mud&quot;,&quot;params&quot;:{&quot;frequency&quot;:320,&quot;gain&quot;:-3.0,&quot;q&quot;:1.2}},{&quot;type&quot;:&quot;highshelf&quot;,&quot;id&quot;:&quot;m4&quot;,&quot;label&quot;:&quot;Cinema Air&quot;,&quot;params&quot;:{&quot;frequency&quot;:8500,&quot;gain&quot;:1.8}},{&quot;type&quot;:&quot;compressor&quot;,&quot;id&quot;:&quot;m5&quot;,&quot;label&quot;:&quot;Gentle VO-Safe Glue&quot;,&quot;params&quot;:{&quot;threshold&quot;:-18,&quot;ratio&quot;:2.4,&quot;attack&quot;:10,&quot;release&quot;:180,&quot;knee&quot;:4,&quot;makeup&quot;:0.5,&quot;mix&quot;:0.65}},{&quot;type&quot;:&quot;truepeak&quot;,&quot;id&quot;:&quot;m6&quot;,&quot;label&quot;:&quot;VO Headroom Ceiling&quot;,&quot;params&quot;:{&quot;ceiling&quot;:-6.0,&quot;lookahead&quot;:3,&quot;release&quot;:80}}]}"
+    >
+      <!-- ========= 四层旁白友好型电影声效总线（留出人声频段 + 克制高潮，不盖旁白） ========= -->
+
+      <!-- Bus 1: 深空电影氛围底盘（宽声场 + 剧场混响） -->
+      <hf-audio-group
+        id="bed"
+        data-label="Cinema Space Drone"
+        data-volume="0.88"
+        data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;chorus&quot;,&quot;id&quot;:&quot;b1&quot;,&quot;label&quot;:&quot;IMAX Stereo Width&quot;,&quot;params&quot;:{&quot;delay&quot;:14,&quot;depth&quot;:3.5,&quot;speed&quot;:0.35,&quot;mix&quot;:0.48}},{&quot;type&quot;:&quot;lowshelf&quot;,&quot;id&quot;:&quot;b2&quot;,&quot;label&quot;:&quot;Sub Floor&quot;,&quot;params&quot;:{&quot;frequency&quot;:85,&quot;gain&quot;:3.5}},{&quot;type&quot;:&quot;lowpass&quot;,&quot;id&quot;:&quot;b3&quot;,&quot;label&quot;:&quot;Dark Velvet Filter&quot;,&quot;params&quot;:{&quot;frequency&quot;:1000,&quot;q&quot;:0.707,&quot;poles&quot;:&quot;2&quot;}},{&quot;type&quot;:&quot;reverb&quot;,&quot;id&quot;:&quot;b4&quot;,&quot;label&quot;:&quot;Dark Hall Space&quot;,&quot;params&quot;:{&quot;size&quot;:0.86,&quot;damping&quot;:0.45,&quot;wet&quot;:0.38,&quot;dry&quot;:0.74}}]}"
+      ></hf-audio-group>
+
+      <!-- Bus 2: 穿梭运镜风声与张力推进 -->
+      <hf-audio-group
+        id="motion"
+        data-label="Camera Swooshes &amp; Riser"
+        data-volume="0.84"
+        data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;highpass&quot;,&quot;id&quot;:&quot;mo1&quot;,&quot;label&quot;:&quot;Clean Sub Room&quot;,&quot;params&quot;:{&quot;frequency&quot;:95,&quot;q&quot;:0.707,&quot;poles&quot;:&quot;2&quot;}},{&quot;type&quot;:&quot;saturate&quot;,&quot;id&quot;:&quot;mo2&quot;,&quot;label&quot;:&quot;Analog Wind Body&quot;,&quot;params&quot;:{&quot;type&quot;:&quot;tanh&quot;,&quot;threshold&quot;:-12,&quot;output&quot;:0.4,&quot;oversample&quot;:4}},{&quot;type&quot;:&quot;reverb&quot;,&quot;id&quot;:&quot;mo3&quot;,&quot;label&quot;:&quot;3D Air Hall&quot;,&quot;params&quot;:{&quot;size&quot;:0.78,&quot;damping&quot;:0.38,&quot;wet&quot;:0.36,&quot;dry&quot;:0.78}}]}"
+      ></hf-audio-group>
+
+      <!-- Bus 3: 精密水晶数据节点微触音 -->
+      <hf-audio-group
+        id="nodes"
+        data-label="Crystal Data Pings"
+        data-volume="0.82"
+        data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;highpass&quot;,&quot;id&quot;:&quot;nd1&quot;,&quot;label&quot;:&quot;Clean Low Cut&quot;,&quot;params&quot;:{&quot;frequency&quot;:280,&quot;q&quot;:0.707,&quot;poles&quot;:&quot;2&quot;}},{&quot;type&quot;:&quot;peaking&quot;,&quot;id&quot;:&quot;nd2&quot;,&quot;label&quot;:&quot;Soften Harshness&quot;,&quot;params&quot;:{&quot;frequency&quot;:3600,&quot;gain&quot;:-2.5,&quot;q&quot;:1.4}},{&quot;type&quot;:&quot;delay&quot;,&quot;id&quot;:&quot;nd3&quot;,&quot;label&quot;:&quot;Crystal Echo&quot;,&quot;params&quot;:{&quot;time&quot;:185,&quot;feedback&quot;:0.25,&quot;mix&quot;:0.18}},{&quot;type&quot;:&quot;reverb&quot;,&quot;id&quot;:&quot;nd4&quot;,&quot;label&quot;:&quot;Keynote Hall&quot;,&quot;params&quot;:{&quot;size&quot;:0.84,&quot;damping&quot;:0.30,&quot;wet&quot;:0.46,&quot;dry&quot;:0.72}}]}"
+      ></hf-audio-group>
+
+      <!-- Bus 4: 克制影院落点（深低频轻触 + 空间余韵，挖空人声中频不压旁白） -->
+      <hf-audio-group
+        id="climax"
+        data-label="VO-Safe Cinema Accent"
+        data-volume="0.72"
+        data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;peaking&quot;,&quot;id&quot;:&quot;cl0&quot;,&quot;label&quot;:&quot;Carve Narration Mid&quot;,&quot;params&quot;:{&quot;frequency&quot;:1200,&quot;gain&quot;:-6.5,&quot;q&quot;:0.8}},{&quot;type&quot;:&quot;saturate&quot;,&quot;id&quot;:&quot;cl1&quot;,&quot;label&quot;:&quot;Warm Tape Polish&quot;,&quot;params&quot;:{&quot;type&quot;:&quot;tanh&quot;,&quot;threshold&quot;:-12,&quot;output&quot;:0.4,&quot;oversample&quot;:4}},{&quot;type&quot;:&quot;reverb&quot;,&quot;id&quot;:&quot;cl2&quot;,&quot;label&quot;:&quot;Cinema Hall Tail&quot;,&quot;params&quot;:{&quot;size&quot;:0.86,&quot;damping&quot;:0.42,&quot;wet&quot;:0.34,&quot;dry&quot;:0.80}}]}"
+      ></hf-audio-group>
+
+      <!-- Layer 1: 深空氛围底盘（注：volume 自动化轨道为绝对 0..1 电平） -->
+      <audio
+        id="bed-drone"
+        data-audio-group="bed"
+        src="assets/sfx/cinema-drone.mp3"
+        data-start="0"
+        data-duration="8.0"
+        data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:0.0},{&quot;t&quot;:0.9,&quot;v&quot;:0.48},{&quot;t&quot;:3.3,&quot;v&quot;:0.52},{&quot;t&quot;:4.88,&quot;v&quot;:0.62},{&quot;t&quot;:5.08,&quot;v&quot;:0.24},{&quot;t&quot;:7.0,&quot;v&quot;:0.16},{&quot;t&quot;:7.95,&quot;v&quot;:0.0}]}]}"
+      ></audio>
+
+      <!-- Layer 2: 电影运镜风声与高潮前张力拉升 -->
+      <audio
+        id="sfx-open-whoosh"
+        data-audio-group="motion"
+        src="assets/sfx/whoosh-cinematic.mp3"
+        data-start="0"
+        data-media-start="1.45"
+        data-duration="2.65"
+        data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:0.08},{&quot;t&quot;:0.60,&quot;v&quot;:0.50},{&quot;t&quot;:1.4,&quot;v&quot;:0.38},{&quot;t&quot;:2.6,&quot;v&quot;:0.0}]}]}"
+      ></audio>
+      <audio
+        id="sfx-breakout-whoosh"
+        data-audio-group="motion"
+        src="assets/sfx/whoosh.mp3"
+        data-start="3.22"
+        data-duration="0.57"
+        data-volume="0.32"
+      ></audio>
+      <audio
+        id="sfx-climax-riser"
+        data-audio-group="motion"
+        src="assets/sfx/riser.mp3"
+        data-start="2.75"
+        data-media-start="0.80"
+        data-duration="2.35"
+        data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:0.06},{&quot;t&quot;:1.15,&quot;v&quot;:0.42},{&quot;t&quot;:2.14,&quot;v&quot;:0.64},{&quot;t&quot;:2.22,&quot;v&quot;:0.0}]}]}"
+      ></audio>
+
+      <!-- Layer 3: 水晶节点微触音（精准对齐每个真实数据节点） -->
+      <audio id="node-1-click" data-audio-group="nodes" src="assets/sfx/click-soft.mp3" data-start="0.95" data-volume="0.34"></audio>
+      <audio id="node-1-ping" data-audio-group="nodes" src="assets/sfx/ping.mp3" data-start="0.82" data-media-start="0.16" data-duration="1.0" data-volume="0.22"></audio>
+      <audio id="node-2-click" data-audio-group="nodes" src="assets/sfx/click-soft.mp3" data-start="1.77" data-volume="0.38"></audio>
+      <audio id="node-2-ping" data-audio-group="nodes" src="assets/sfx/ping.mp3" data-start="1.64" data-media-start="0.16" data-duration="1.0" data-volume="0.26"></audio>
+      <audio id="node-3-click" data-audio-group="nodes" src="assets/sfx/click-soft.mp3" data-start="2.59" data-volume="0.40"></audio>
+      <audio id="node-3-ping" data-audio-group="nodes" src="assets/sfx/ping.mp3" data-start="2.46" data-media-start="0.16" data-duration="1.0" data-volume="0.30"></audio>
+      <audio id="node-4-chime" data-audio-group="nodes" src="assets/sfx/chime.mp3" data-start="3.22" data-media-start="0.25" data-duration="1.8" data-volume="0.50"></audio>
+      <audio id="node-5-click" data-audio-group="nodes" src="assets/sfx/click-soft.mp3" data-start="4.20" data-volume="0.44"></audio>
+      <audio id="node-5-ping" data-audio-group="nodes" src="assets/sfx/ping.mp3" data-start="4.07" data-media-start="0.16" data-duration="1.0" data-volume="0.32"></audio>
+
+      <!-- Layer 4: 旁白友好型高潮落点（克制质感 + 迅速收尾让出人声空间） -->
+      <audio
+        id="sfx-breakout-sub"
+        data-audio-group="climax"
+        src="assets/sfx/impact-bass-1.mp3"
+        data-start="3.43"
+        data-duration="0.90"
+        data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;lowpass&quot;,&quot;id&quot;:&quot;bs1&quot;,&quot;label&quot;:&quot;Pure Sub Thud&quot;,&quot;params&quot;:{&quot;frequency&quot;:130,&quot;q&quot;:0.707,&quot;poles&quot;:&quot;2&quot;}}]}"
+        data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:0.20},{&quot;t&quot;:0.10,&quot;v&quot;:0.24},{&quot;t&quot;:0.88,&quot;v&quot;:0.0}]}]}"
+      ></audio>
+      <audio
+        id="sfx-climax-braam"
+        data-audio-group="climax"
+        src="assets/sfx/trailer-braam.mp3"
+        data-start="4.65"
+        data-duration="3.10"
+        data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;lowpass&quot;,&quot;id&quot;:&quot;cb1&quot;,&quot;label&quot;:&quot;Smooth Velvet Top&quot;,&quot;params&quot;:{&quot;frequency&quot;:900,&quot;q&quot;:0.707,&quot;poles&quot;:&quot;2&quot;}}]}"
+        data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:0.38},{&quot;t&quot;:0.55,&quot;v&quot;:0.30},{&quot;t&quot;:1.35,&quot;v&quot;:0.12},{&quot;t&quot;:2.95,&quot;v&quot;:0.0}]}]}"
+      ></audio>
+      <audio
+        id="sfx-climax-sub"
+        data-audio-group="climax"
+        src="assets/sfx/impact-bass-1.mp3"
+        data-start="4.98"
+        data-duration="1.35"
+        data-fx-chain="{&quot;version&quot;:1,&quot;nodes&quot;:[{&quot;type&quot;:&quot;lowpass&quot;,&quot;id&quot;:&quot;cs1&quot;,&quot;label&quot;:&quot;Tactile Sub Tap&quot;,&quot;params&quot;:{&quot;frequency&quot;:110,&quot;q&quot;:0.707,&quot;poles&quot;:&quot;2&quot;}}]}"
+        data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:0.34},{&quot;t&quot;:0.30,&quot;v&quot;:0.20},{&quot;t&quot;:1.30,&quot;v&quot;:0.0}]}]}"
+      ></audio>
+      <audio
+        id="sfx-climax-sparkle"
+        data-audio-group="climax"
+        src="assets/sfx/sparkle.mp3"
+        data-start="4.98"
+        data-duration="1.60"
+        data-volume="0.28"
+      ></audio>
+      <audio
+        id="sfx-title-chime"
+        data-audio-group="nodes"
+        src="assets/sfx/chime.mp3"
+        data-start="5.22"
+        data-media-start="0.22"
+        data-duration="2.10"
+        data-volume="0.34"
+      ></audio>
+
+      <section id="scene-line" class="clip" data-start="0" data-duration="8.5">
+        <canvas id="three-layer"></canvas>
+        <div id="ray-cool"></div>
+        <div id="ray-warm"></div>
+        <div class="cinema-vignette"></div>
+
+        <svg class="film-grain" width="100%" height="100%">
+          <filter id="grainLine">
+            <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+          </filter>
+          <rect width="100%" height="100%" filter="url(#grainLine)" />
+        </svg>
+
+        <!-- 极简电影片名式主视觉（5.45s 高潮浮现） -->
+        <div id="cinema-title">
+          <div class="title-kicker">AI 算力资本开支趋势</div>
+          <h1 class="title-main">
+            <span class="title-zh">拐点飙升</span>
+            <span class="title-num">3.4×</span>
+          </h1>
+        </div>
+
+        <div id="hud-overlay">
+          <div id="val-0" class="proj-val">$124B</div>
+          <div id="val-1" class="proj-val">$149B</div>
+          <div id="val-2" class="proj-val">$152B</div>
+          <div id="val-3" class="proj-val is-warm">$238B</div>
+          <div id="val-4" class="proj-val is-warm">$340B</div>
+          <div id="val-5" class="proj-val is-hero">$425B</div>
+
+          <div id="yr-0" class="proj-year">2021</div>
+          <div id="yr-1" class="proj-year">2022</div>
+          <div id="yr-2" class="proj-year">2023</div>
+          <div id="yr-3" class="proj-year is-warm">2024</div>
+          <div id="yr-4" class="proj-year is-warm">2025</div>
+          <div id="yr-5" class="proj-year is-hero">2026E</div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+
+      const WIDTH = 1920;
+      const HEIGHT = 1080;
+      const DURATION = 8.5;
+
+      /* ========= 1. 精确连续节点数据（0 扭曲，100% 通过每个真实顶点） ========= */
+      const DATA = [
+        { year: "2021", value: 124, hitTime: 1.00 },
+        { year: "2022", value: 149, hitTime: 1.82 },
+        { year: "2023", value: 152, hitTime: 2.64 },
+        { year: "2024", value: 238, hitTime: 3.45, warm: true },
+        { year: "2025", value: 340, hitTime: 4.25, warm: true },
+        { year: "2026E", value: 425, hitTime: 5.00, warm: true, hero: true },
+      ];
+
+      const HEIGHT_SCALE = 0.0168; // 425B => 7.14 units
+      const SPACING = 2.95;
+      const START_X = -((DATA.length - 1) * SPACING) / 2;
+
+      /* ========= 2. 确定性缓动与种子随机 ========= */
+      function clamp(v, a, b) {
+        return Math.max(a, Math.min(b, v));
+      }
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+      function invLerp(a, b, v) {
+        return clamp((v - a) / (b - a), 0, 1);
+      }
+      function easeExpoOut(t) {
+        t = clamp(t, 0, 1);
+        return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+      }
+      function easePower3Out(t) {
+        t = clamp(t, 0, 1);
+        return 1 - Math.pow(1 - t, 3);
+      }
+      function easeCubicInOut(t) {
+        t = clamp(t, 0, 1);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+      function seededRng(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s + 0x6d2b79f5) >>> 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* ========= 3. WebGLRenderer & 冷暖动态光场 ========= */
+      const canvas = document.getElementById("three-layer");
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setSize(WIDTH, HEIGHT, false);
+      renderer.setPixelRatio(1);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.24;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x040817, 0.016);
+
+      const camera = new THREE.PerspectiveCamera(36, WIDTH / HEIGHT, 0.1, 160);
+
+      scene.add(new THREE.HemisphereLight(0x9be2ff, 0x0b1530, 1.5));
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+      keyLight.position.set(-10, 18, 14);
+      scene.add(keyLight);
+
+      // 跟随领航彗星实时飞行的动态点光源（把蓝光→橙光实时洒在黑曜石地板上！）
+      const cometLight = new THREE.PointLight(0x22d3ee, 24, 24, 1.45);
+      scene.add(cometLight);
+
+      const peakWarmLight = new THREE.PointLight(0xff6b24, 0, 28, 1.4);
+      peakWarmLight.position.set(START_X + 5 * SPACING, 5.2, 3.0);
+      scene.add(peakWarmLight);
+
+      /* ========= 4. 贴图工厂 ========= */
+      function makeStudioFloorGrid() {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+        ctx.clearRect(0, 0, 512, 512);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i <= 512; i += 128) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, 512);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i);
+          ctx.lineTo(512, i);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(18, 18);
+        return tex;
+      }
+
+      function makeSoftGlow(r, g, b, a = 1) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+        grad.addColorStop(0.38, `rgba(${r},${g},${b},${a * 0.45})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      /* 垂直羽化极光光幕贴图（顶部紧贴能量管明亮，向下柔和渐隐到地板！） */
+      function makeCurtainAlphaTex() {
+        const c = document.createElement("canvas");
+        c.width = 64;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0.0, "rgba(255,255,255,0.68)");
+        g.addColorStop(0.18, "rgba(255,255,255,0.34)");
+        g.addColorStop(0.62, "rgba(255,255,255,0.12)");
+        g.addColorStop(1.0, "rgba(255,255,255,0.0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      /* ========= 5. 黑曜石镜面地板 ========= */
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(96, 96),
+        new THREE.MeshStandardMaterial({
+          color: 0x050918,
+          roughness: 0.22,
+          metalness: 0.78,
+          transparent: true,
+          opacity: 0.54,
+          depthWrite: false,
+        })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.renderOrder = 2;
+      scene.add(floor);
+
+      const gridFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(78, 78),
+        new THREE.MeshBasicMaterial({
+          map: makeStudioFloorGrid(),
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false,
+        })
+      );
+      gridFloor.rotation.x = -Math.PI / 2;
+      gridFloor.position.y = 0.01;
+      gridFloor.renderOrder = 3;
+      scene.add(gridFloor);
+
+      // 底部沿曲线投影的极细基准光轨
+      const baseAxis = new THREE.Mesh(
+        new THREE.BoxGeometry(SPACING * 5 + 1.4, 0.025, 0.045),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 })
+      );
+      baseAxis.position.set(0, 0.02, 0);
+      scene.add(baseAxis);
+
+      /* ========= 6. 构建 3D 发光能量光管 + 极光幕布 + 地板镜像倒影 ========= */
+      const anchorPts = DATA.map((d, i) => new THREE.Vector3(START_X + i * SPACING, d.value * HEIGHT_SCALE, 0));
+      // 用较低张力的 centripetal CatmullRom 确保 100% 穿过每个真实点且无虚假过冲震荡！
+      const curve = new THREE.CatmullRomCurve3(anchorPts, false, "centripetal", 0.35);
+
+      const SEGMENTS = 180;
+      const RADIAL_SEGS = 10;
+
+      // 色彩沿路径映射：2021–2023 冰川电光蓝 → 2024 拐点起燃爆成炽热流光金橙！
+      function colorAlongCurve(u) {
+        const warmFrac = easeCubicInOut(invLerp(0.36, 0.64, u));
+        const r = lerp(0.14, 1.0, warmFrac);
+        const g = lerp(0.78, 0.52, warmFrac);
+        const b = lerp(1.0, 0.16, warmFrac);
+        return { r, g, b, warmFrac };
+      }
+
+      function buildColoredTube(targetCurve, radius, isCore) {
+        const geo = new THREE.TubeGeometry(targetCurve, SEGMENTS, radius, RADIAL_SEGS, false);
+        const pos = geo.attributes.position;
+        const cols = new Float32Array(pos.count * 3);
+        for (let i = 0; i < pos.count; i++) {
+          const ring = Math.floor(i / (RADIAL_SEGS + 1));
+          const u = clamp(ring / SEGMENTS, 0, 1);
+          const c = colorAlongCurve(u);
+          if (isCore) {
+            cols[i * 3] = lerp(c.r, 1.0, 0.62);
+            cols[i * 3 + 1] = lerp(c.g, 1.0, 0.62);
+            cols[i * 3 + 2] = lerp(c.b, 1.0, 0.62);
+          } else {
+            cols[i * 3] = c.r;
+            cols[i * 3 + 1] = c.g;
+            cols[i * 3 + 2] = c.b;
+          }
+        }
+        geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+        geo.setDrawRange(0, 0);
+        return geo;
+      }
+
+      // 主光管内核 + 柔和辉光外管
+      const coreGeo = buildColoredTube(curve, 0.075, true);
+      const coreMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      coreMesh.renderOrder = 6;
+      scene.add(coreMesh);
+
+      const haloGeo = buildColoredTube(curve, 0.21, false);
+      const haloMat = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.36,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+      haloMesh.renderOrder = 5;
+      scene.add(haloMesh);
+
+      // 地板镜像对称倒影光管
+      const reflCurvePts = anchorPts.map((p) => new THREE.Vector3(p.x, -p.y * 0.62, p.z));
+      const reflCurve = new THREE.CatmullRomCurve3(reflCurvePts, false, "centripetal", 0.35);
+      const reflTubeGeo = buildColoredTube(reflCurve, 0.11, false);
+      const reflTubeMat = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+      });
+      const reflTubeMesh = new THREE.Mesh(reflTubeGeo, reflTubeMat);
+      reflTubeMesh.renderOrder = 1;
+      scene.add(reflTubeMesh);
+
+      // 半透明 3D 极光面积幕布（紧贴主曲线垂落到 y=0）+ 对称镜面幕布倒影
+      function buildAuroraCurtain(signY = 1, scaleY = 1) {
+        const pts = curve.getPoints(SEGMENTS);
+        const verts = new Float32Array((SEGMENTS + 1) * 2 * 3);
+        const uvs = new Float32Array((SEGMENTS + 1) * 2 * 2);
+        const cols = new Float32Array((SEGMENTS + 1) * 2 * 3);
+        const indices = [];
+
+        for (let i = 0; i <= SEGMENTS; i++) {
+          const u = i / SEGMENTS;
+          const p = pts[i];
+          const c = colorAlongCurve(u);
+          const vTop = i * 2;
+          const vBot = i * 2 + 1;
+
+          verts[vTop * 3] = p.x;
+          verts[vTop * 3 + 1] = p.y * signY * scaleY;
+          verts[vTop * 3 + 2] = p.z;
+
+          verts[vBot * 3] = p.x;
+          verts[vBot * 3 + 1] = 0.02 * signY;
+          verts[vBot * 3 + 2] = p.z;
+
+          uvs[vTop * 2] = u;
+          uvs[vTop * 2 + 1] = 1.0; // canvas top (bright)
+          uvs[vBot * 2] = u;
+          uvs[vBot * 2 + 1] = 0.0; // canvas bottom (fade to 0)
+
+          cols[vTop * 3] = c.r;
+          cols[vTop * 3 + 1] = c.g;
+          cols[vTop * 3 + 2] = c.b;
+
+          cols[vBot * 3] = c.r * 0.55;
+          cols[vBot * 3 + 1] = c.g * 0.55;
+          cols[vBot * 3 + 2] = c.b * 0.55;
+
+          if (i < SEGMENTS) {
+            const a = i * 2;
+            const b = i * 2 + 1;
+            const d = (i + 1) * 2;
+            const e = (i + 1) * 2 + 1;
+            indices.push(a, b, d, b, e, d);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+        geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+        geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+        geo.setIndex(indices);
+        geo.setDrawRange(0, 0);
+        return geo;
+      }
+
+      const curtainTex = makeCurtainAlphaTex();
+      const curtainGeo = buildAuroraCurtain(1, 1);
+      const curtainMat = new THREE.MeshBasicMaterial({
+        map: curtainTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.86,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const curtainMesh = new THREE.Mesh(curtainGeo, curtainMat);
+      curtainMesh.renderOrder = 4;
+      scene.add(curtainMesh);
+
+      const reflCurtainGeo = buildAuroraCurtain(-1, 0.58);
+      const reflCurtainMat = new THREE.MeshBasicMaterial({
+        map: curtainTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.34,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const reflCurtainMesh = new THREE.Mesh(reflCurtainGeo, reflCurtainMat);
+      reflCurtainMesh.renderOrder = 1;
+      scene.add(reflCurtainMesh);
+
+      // 领航能量彗星光球 + 终态循环流光脉冲球
+      const blueOrbTex = makeSoftGlow(56, 210, 255, 1.0);
+      const flameOrbTex = makeSoftGlow(255, 138, 42, 1.0);
+      const whiteCoreTex = makeSoftGlow(255, 255, 255, 1.0);
+
+      const cometMat = new THREE.SpriteMaterial({
+        map: blueOrbTex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const cometSprite = new THREE.Sprite(cometMat);
+      cometSprite.scale.set(2.4, 2.4, 1);
+      cometSprite.renderOrder = 8;
+      scene.add(cometSprite);
+
+      const cometCoreMat = new THREE.SpriteMaterial({
+        map: whiteCoreTex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const cometCore = new THREE.Sprite(cometCoreMat);
+      cometCore.scale.set(0.85, 0.85, 1);
+      cometCore.renderOrder = 9;
+      scene.add(cometCore);
+
+      /* ========= 7. 6 颗 3D 立体发光水晶节点 + 细垂直落地光丝 + 峰值冲击光环 ========= */
+      const nodeRig = [];
+      DATA.forEach((item, idx) => {
+        const pt = anchorPts[idx];
+        const isWarm = !!item.warm;
+        const isHero = !!item.hero;
+
+        const grp = new THREE.Group();
+        scene.add(grp);
+
+        // 水晶核心节点球
+        const orbMat = new THREE.MeshPhysicalMaterial({
+          color: isHero ? 0xfff3c4 : isWarm ? 0xffb347 : 0xbae6fd,
+          emissive: isHero ? 0xff621a : isWarm ? 0xff7a24 : 0x0ea5e9,
+          emissiveIntensity: isHero ? 1.3 : 0.85,
+          roughness: 0.1,
+          clearcoat: 1.0,
+        });
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(isHero ? 0.28 : 0.17, 24, 24), orbMat);
+        orb.position.copy(pt);
+        orb.scale.setScalar(0.001);
+        grp.add(orb);
+
+        // 垂直落地极细光丝
+        const stemGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(pt.x, 0.02, 0),
+          new THREE.Vector3(pt.x, pt.y, 0),
+        ]);
+        const stemMat = new THREE.LineBasicMaterial({
+          color: isWarm ? 0xff9a4d : 0x38bdf8,
+          transparent: true,
+          opacity: 0,
+        });
+        const stem = new THREE.Line(stemGeo, stemMat);
+        grp.add(stem);
+
+        // 节点地板光晕
+        const gMat = new THREE.MeshBasicMaterial({
+          map: isWarm ? flameOrbTex : blueOrbTex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const gPlane = new THREE.Mesh(new THREE.PlaneGeometry(isHero ? 6.5 : 3.2, isHero ? 6.5 : 3.2), gMat);
+        gPlane.rotation.x = -Math.PI / 2;
+        gPlane.position.set(pt.x, 0.018, 0);
+        gPlane.renderOrder = 3;
+        grp.add(gPlane);
+
+        // 2024 拐点 & 2026E 峰值 3D 垂直扩散冲击光环
+        let ring = null;
+        let ringMat = null;
+        if (idx === 3 || idx === 5) {
+          ringMat = new THREE.MeshBasicMaterial({
+            color: idx === 5 ? 0xffbe55 : 0x38bdf8,
+            transparent: true,
+            opacity: 0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          });
+          ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 48), ringMat);
+          ring.position.copy(pt);
+          ring.renderOrder = 7;
+          grp.add(ring);
+        }
+
+        nodeRig.push({
+          idx,
+          item,
+          pt,
+          orb,
+          stemMat,
+          gMat,
+          ring,
+          ringMat,
+          valEl: document.getElementById("val-" + idx),
+          yrEl: document.getElementById("yr-" + idx),
+        });
+      });
+
+      /* ========= 8. 景深散景 Bokeh（26 颗） ========= */
+      const rng = seededRng(20261211);
+      const BOKEH_N = 26;
+      const bBase = new Float32Array(BOKEH_N * 3);
+      const bPos = new Float32Array(BOKEH_N * 3);
+      const bCol = new Float32Array(BOKEH_N * 3);
+      const bSpd = new Float32Array(BOKEH_N);
+      for (let i = 0; i < BOKEH_N; i++) {
+        const px = (rng() - 0.5) * 28;
+        bBase[i * 3] = px;
+        bBase[i * 3 + 1] = 1.0 + rng() * 9.5;
+        bBase[i * 3 + 2] = -3.8 - rng() * 8.5;
+        bSpd[i] = 0.14 + rng() * 0.24;
+        const warm = px > 1.5;
+        bCol[i * 3] = warm ? 1.0 : 0.12;
+        bCol[i * 3 + 1] = warm ? 0.56 : 0.82;
+        bCol[i * 3 + 2] = warm ? 0.22 : 1.0;
+      }
+      const bGeo = new THREE.BufferGeometry();
+      bGeo.setAttribute("position", new THREE.BufferAttribute(bPos, 3));
+      bGeo.setAttribute("color", new THREE.BufferAttribute(bCol, 3));
+      scene.add(
+        new THREE.Points(
+          bGeo,
+          new THREE.PointsMaterial({
+            size: 0.78,
+            map: makeSoftGlow(255, 255, 255, 0.78),
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.42,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        )
+      );
+
+      /* ========= 9. 真正的“飞行跟拍” 3D 摄像机轨迹 ========= */
+      const CAM_KEYS = [
+        // 0.0s：暗黑低机位俯冲切入 2021 起跑点
+        { t: 0.0, pos: [-11.5, 2.8, 10.6], look: [-6.6, 2.0, 0.0] },
+        // 1.0s：贴近 2021 光球点火
+        { t: 1.0, pos: [-8.8, 2.5, 8.6], look: [-5.8, 2.2, 0.0] },
+        // 2.65s：低空高速贴飞冰川蓝平稳段（2021 → 2023）
+        { t: 2.65, pos: [-3.2, 2.85, 9.6], look: [-0.8, 2.55, 0.0] },
+        // 3.95s：过 2024 拐点昂首暴拉！机位顺势拉起并大幅后撤甩出史诗广角
+        { t: 3.95, pos: [0.8, 4.6, 14.8], look: [2.8, 4.1, 0.0] },
+        // 5.2s：2026E 峰顶引爆，大摇臂绕回最绝美的电影斜仰全景构图！
+        { t: 5.2, pos: [-3.4, 4.85, 20.6], look: [0.6, 3.65, 0.0] },
+        // 6.4s：黄金斜仰全景稳稳落定（整条冰火极光光墙横贯屏幕，所有数字与标题零重叠！）
+        { t: 6.4, pos: [-4.6, 4.5, 21.6], look: [0.45, 3.45, 0.0] },
+        // 8.5s：极柔电影呼吸微推收尾
+        { t: 8.5, pos: [-3.9, 4.58, 20.8], look: [0.45, 3.45, 0.0] },
+      ];
+
+      function sampleCamera(time) {
+        const t = clamp(time, 0, DURATION);
+        let i = 0;
+        while (i < CAM_KEYS.length - 2 && t > CAM_KEYS[i + 1].t) i++;
+        const k0 = CAM_KEYS[i];
+        const k1 = CAM_KEYS[i + 1];
+        const u = easeCubicInOut(invLerp(k0.t, k1.t, t));
+        return {
+          pos: new THREE.Vector3(
+            lerp(k0.pos[0], k1.pos[0], u),
+            lerp(k0.pos[1], k1.pos[1], u),
+            lerp(k0.pos[2], k1.pos[2], u)
+          ),
+          look: new THREE.Vector3(
+            lerp(k0.look[0], k1.look[0], u),
+            lerp(k0.look[1], k1.look[1], u),
+            lerp(k0.look[2], k1.look[2], u)
+          ),
+        };
+      }
+
+      const tmpVec = new THREE.Vector3();
+      function project(x, y, z) {
+        tmpVec.set(x, y, z).project(camera);
+        return {
+          x: (tmpVec.x * 0.5 + 0.5) * WIDTH,
+          y: (-tmpVec.y * 0.5 + 0.5) * HEIGHT,
+          visible: tmpVec.z < 1.0 && tmpVec.z > -1.0,
+        };
+      }
+
+      function edgeFade(x, y, padX = 115, minY = 95, maxY = 985) {
+        const fx = Math.min(invLerp(padX - 45, padX + 25, x), invLerp(WIDTH - padX + 45, WIDTH - padX - 25, x));
+        const fy = Math.min(invLerp(minY - 30, minY + 25, y), invLerp(maxY + 25, maxY - 25, y));
+        return clamp(fx * fy, 0, 1);
+      }
+
+      const titleEl = document.getElementById("cinema-title");
+      const rayWarmEl = document.getElementById("ray-warm");
+      let lastRenderedTime = -1;
+
+      /* ========= 10. 逐帧确定性渲染 ========= */
+      function renderAt(rawTime) {
+        const time = clamp(rawTime, 0, DURATION);
+        if (Math.abs(time - lastRenderedTime) < 1e-6) return;
+        lastRenderedTime = time;
+
+        // 1) 更新飞行摄影机
+        const cam = sampleCamera(time);
+        camera.position.copy(cam.pos);
+        camera.lookAt(cam.look);
+        camera.updateMatrixWorld();
+
+        // 2) 更新景深散景
+        const posAttr = bGeo.attributes.position;
+        for (let i = 0; i < BOKEH_N; i++) {
+          const bx = bBase[i * 3];
+          const by = bBase[i * 3 + 1];
+          const bz = bBase[i * 3 + 2];
+          const ny = ((by + time * bSpd[i]) % 9.5) + 1.0;
+          const nx = bx + Math.sin(time * 0.55 + i) * 0.18;
+          posAttr.setXYZ(i, nx, ny, bz);
+        }
+        posAttr.needsUpdate = true;
+
+        // 3) 曲线生长进度（1.00s -> 5.00s，与 6 个节点命中时刻线性精准对齐！）
+        const rawProgress = invLerp(1.00, 5.00, time);
+        const segsDrawn = Math.floor(rawProgress * SEGMENTS);
+
+        coreGeo.setDrawRange(0, segsDrawn * RADIAL_SEGS * 6);
+        haloGeo.setDrawRange(0, segsDrawn * RADIAL_SEGS * 6);
+        reflTubeGeo.setDrawRange(0, segsDrawn * RADIAL_SEGS * 6);
+
+        curtainGeo.setDrawRange(0, segsDrawn * 6);
+        reflCurtainGeo.setDrawRange(0, segsDrawn * 6);
+
+        // 4) 领航彗星光球与实时光照（冲顶后稳稳停驻 $425B 峰顶柔和呼吸，严禁瞬移回起点造成尾段闪跳！）
+        const activeU = clamp(rawProgress, 0, 1);
+        const headPt = curve.getPoint(activeU);
+        const headCol = colorAlongCurve(activeU);
+
+        cometSprite.position.copy(headPt);
+        cometCore.position.copy(headPt);
+        cometMat.map = headCol.warmFrac > 0.5 ? flameOrbTex : blueOrbTex;
+
+        const isFlying = rawProgress > 0.002 && rawProgress < 0.998;
+        if (isFlying) {
+          cometMat.opacity = 0.95;
+          cometCoreMat.opacity = 1.0;
+          cometSprite.scale.setScalar(2.6);
+        } else if (rawProgress >= 0.998) {
+          const settleP = easePower3Out(invLerp(5.0, 6.2, time));
+          cometMat.opacity = lerp(0.95, 0.72, settleP) + Math.sin(time * 2.4) * 0.06;
+          cometCoreMat.opacity = lerp(1.0, 0.84, settleP);
+          cometSprite.scale.setScalar(lerp(2.6, 2.75, settleP));
+        } else {
+          cometMat.opacity = 0;
+          cometCoreMat.opacity = 0;
+        }
+
+        cometLight.position.set(headPt.x, Math.max(1.2, headPt.y * 0.85), 2.4);
+        cometLight.color.setRGB(headCol.r, headCol.g, headCol.b);
+        cometLight.intensity = rawProgress > 0.002 ? 24 : 0;
+
+        // 5) 暖橙体积聚光束与峰顶光源（3.45s 拐点起渐燃，5.00s 冲顶拉满）
+        const warmIgnite = easePower3Out(invLerp(3.35, 5.45, time));
+        rayWarmEl.style.opacity = warmIgnite.toFixed(4);
+        peakWarmLight.intensity = easePower3Out(invLerp(4.65, 5.55, time)) * 28;
+
+        // 6) 唯一极简电影片名大字（5.45s 在左上深空优雅浮现）
+        const titleP = easePower3Out(invLerp(5.45, 6.35, time));
+        titleEl.style.opacity = titleP.toFixed(4);
+        titleEl.style.transform = `translate3d(0, ${(1 - titleP) * 24}px, 0)`;
+
+        // 7) 逐个点亮 6 颗水晶节点 + 垂直光丝 + 实时投影数字/年份
+        nodeRig.forEach((n) => {
+          const hitP = easeExpoOut(invLerp(n.item.hitTime - 0.05, n.item.hitTime + 0.55, time));
+          n.orb.scale.setScalar(Math.max(0.001, hitP));
+          n.stemMat.opacity = hitP * (n.item.hero ? 0.58 : 0.28);
+          n.gMat.opacity = hitP * (n.item.hero ? 0.85 : 0.34);
+
+          if (n.ring && n.ringMat) {
+            const rp = invLerp(n.item.hitTime, n.item.hitTime + 1.15, time);
+            if (rp > 0 && rp < 1) {
+              const s = lerp(0.5, n.item.hero ? 4.4 : 2.8, easeExpoOut(rp));
+              n.ring.scale.set(s, s, 1);
+              n.ringMat.opacity = (1 - rp) * (1 - rp) * 0.9;
+            } else {
+              n.ringMat.opacity = 0;
+            }
+          }
+
+          // 投影数值（节点点亮后轻快浮出）
+          const tp = project(n.pt.x, n.pt.y + (n.item.hero ? 0.35 : 0.25), 0);
+          const vEdge = edgeFade(tp.x, tp.y, 115, 95, 960);
+          const valOp = hitP * vEdge;
+          if (valOp > 0.01 && tp.visible) {
+            n.valEl.style.opacity = valOp.toFixed(4);
+            n.valEl.style.transform = `translate3d(${tp.x.toFixed(1)}px, ${(tp.y + (1 - hitP) * 14).toFixed(1)}px, 0)`;
+          } else {
+            n.valEl.style.opacity = "0";
+          }
+
+          // 投影年份（节点抵达前轻快点亮）
+          const yrP = easePower3Out(invLerp(n.item.hitTime - 0.22, n.item.hitTime + 0.25, time));
+          const bp = project(n.pt.x, 0.0, 0.55);
+          const yEdge = edgeFade(bp.x, bp.y, 110, 180, 985);
+          const yrOp = yrP * yEdge;
+          if (yrOp > 0.01 && bp.visible) {
+            n.yrEl.style.opacity = yrOp.toFixed(4);
+            n.yrEl.style.transform = `translate3d(${bp.x.toFixed(1)}px, ${bp.y.toFixed(1)}px, 0)`;
+          } else {
+            n.yrEl.style.opacity = "0";
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      /* ========= 11. HyperFrames 双通道确定性 Seek ========= */
+      const clock = { t: 0 };
+      const tl = gsap.timeline({ paused: true });
+      tl.to(
+        clock,
+        {
+          t: DURATION,
+          duration: DURATION,
+          ease: "none",
+          onUpdate: () => renderAt(clock.t),
+        },
+        0
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["cinema-line-v1"] = tl;
+
+      window.addEventListener("hf-seek", (event) => {
+        renderAt(event?.detail?.time ?? 0);
+      });
+
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>
