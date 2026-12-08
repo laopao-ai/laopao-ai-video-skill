@@ -2,6 +2,10 @@
 
 > 🎬 **挑战不用 PR、AE、剪映，从 0 打造一整套全自动 AI 视频剪辑 Skill**
 >
+> 🌐 **双仓库同步（内容完全一致，按你的网络选一个就行）**：
+> - **国内直连（无 VPN）**：https://gitee.com/laopao-ai/laopao-ai-video-skill
+> - **国际主仓（有 VPN）**：https://github.com/laopao-ai/laopao-ai-video-skill
+>
 > 🚧 **连载更新说明**：本 Skill 正在随系列视频**逐步迭代完善**，一个模块只做好一件事。**目前（v0.2）已上线的是「01 · 动态图表」模块**，其余模块正在陆续开发中，欢迎点个 **Star ⭐** 追更！
 
 ---
@@ -27,27 +31,50 @@
 
 ---
 
-## 二、 1 分钟安装速查表（防劝退指南）
+## 二、 1 分钟安装指南（按网络环境直接对号入座）
 
-### 情况 A：我是纯小白（只用网页版 DeepSeek / Claude / ChatGPT / Gemini）
-不需要装任何软件！直接打开同目录下的 **[`小白版_直接复制提示词.md`](./小白版_直接复制提示词.md)**，替换成你的数据发给网页版 AI，即可直接在网页里预览 3D 动态图表。
+### 方式 1：国内用户（没有 VPN，直接走 Gitee 仓库）
+国内直连仓库地址：`https://gitee.com/laopao-ai/laopao-ai-video-skill.git`
 
-### 情况 B：我用 AI Agent / 编程工具（强烈推荐，自动渲染 1080p MP4 + 电影声效）
+* **如果你用腾讯 WorkBuddy（最推荐）**：
+  1. 打开 WorkBuddy 左侧 **「专家·技能·连接器」→「添加/上传技能」**；
+  2. 选择 **从 Git 仓库导入**，粘贴：`https://gitee.com/laopao-ai/laopao-ai-video-skill.git`（或者在 Gitee 页面点 **克隆/下载 → 下载 ZIP** 后选择 **本地上传**）；
+  3. 启用技能并**新建一个对话**，即可直接调用。
+* **如果你用其他 AI 工具（命令行克隆）**：
+  直接将下面这句克隆到对应工具的技能目录即可：
+  ```bash
+  git clone https://gitee.com/laopao-ai/laopao-ai-video-skill.git
+  ```
 
-| 你使用的工具 | 安装方式 / 存放路径 | 备注 |
-| :--- | :--- | :--- |
-| **WorkBuddy（腾讯）** | ① 左侧 **「专家·技能·连接器」→「添加/上传技能」**，上传本仓库压缩包 `.zip` 或填入 Git 仓库链接导入；<br>② 或手动解压到 `~/.workbuddy/skills/laopao-ai-video-skill/`（Windows：`C:\Users\你的用户名\.workbuddy\skills\laopao-ai-video-skill\`） | 启用并**新建会话**后即可调用 |
-| **Antigravity** | `~/.gemini/config/skills/laopao-ai-video-skill/` 或项目 `.agents/skills/` | 放进去后直接对话调用 |
-| **Claude Code** | `~/.claude/skills/laopao-ai-video-skill/` 或项目 `.claude/skills/` | 支持直接联动本地 HyperFrames 渲染 |
-| **Cursor** | 项目 `.cursor/skills/laopao-ai-video-skill/` | Agent 模式自动读取 `SKILL.md` |
-| **Codex** | `~/.codex/skills/laopao-ai-video-skill/` | 直接识别标准 `SKILL.md` 规范 |
+---
 
-> **一句话命令行安装（适用于已安装 Node.js 的用户）**：
-> ```bash
-> npx skills add laopao-ai/laopao-ai-video-skill
-> ```
->
-> **渲染引擎前提（仅自动导出 MP4 时需要）**：本机安装 Node.js（v18+）与 FFmpeg，AI 会自动通过 `npx hyperframes render` 完成校验与导出。
+### 方式 2：有 VPN 用户（直接走 GitHub 仓库）
+GitHub 仓库地址：`https://github.com/laopao-ai/laopao-ai-video-skill.git`
+
+* **一句话命令行安装（推荐，适用于已安装 Node.js）**：
+  ```bash
+  npx skills add laopao-ai/laopao-ai-video-skill
+  ```
+* **WorkBuddy / 手动导入**：在 WorkBuddy 中填入上面的 GitHub 链接导入，或点击仓库右上角 **Code → Download ZIP** 后本地上传。
+
+---
+
+### 各 AI 工具的本地技能目录速查（手动放文件夹时用）
+
+| 你使用的工具 | 把 `laopao-ai-video-skill` 文件夹放到这里 |
+| :--- | :--- |
+| **WorkBuddy（腾讯）** | Mac：`~/.workbuddy/skills/laopao-ai-video-skill/`<br>Windows：`C:\Users\你的用户名\.workbuddy\skills\laopao-ai-video-skill\` |
+| **Antigravity** | `~/.gemini/config/skills/laopao-ai-video-skill/` 或项目 `.agents/skills/` |
+| **Claude Code** | `~/.claude/skills/laopao-ai-video-skill/` 或项目 `.claude/skills/` |
+| **Cursor** | 项目 `.cursor/skills/laopao-ai-video-skill/` |
+| **Codex** | `~/.codex/skills/laopao-ai-video-skill/` |
+
+> **渲染引擎前提（仅自动导出 1080p MP4 时需要）**：本机安装 Node.js（v18+）与 FFmpeg，AI 会自动通过 `npx hyperframes render` 完成校验与导出。
+
+---
+
+### 方式 3：纯小白（不装任何软件，只用网页版 DeepSeek / Claude / ChatGPT / Gemini）
+直接打开同目录下的 **[`小白版_直接复制提示词.md`](./小白版_直接复制提示词.md)**，替换成你的数据发给网页版 AI，即可直接在网页里预览 3D 动态图表。
 
 ---
 
